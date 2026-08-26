@@ -16,6 +16,7 @@ type snapshotDocument struct {
 	CapturedAt    time.Time               `json:"captured_at"`
 	LastSequence  int64                   `json:"last_sequence"`
 	Certificates  []domain.Certificate    `json:"certificates"`
+	History       []domain.EventRecord    `json:"history"`
 }
 
 func newSnapshot(path string) *Snapshot {

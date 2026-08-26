@@ -21,6 +21,9 @@ func (s *Store) Recover() error {
 	for _, cert := range doc.Certificates {
 		s.certificates[cert.ID] = cert.Clone()
 	}
+	if len(doc.History) > 0 {
+		s.history = append(s.history, doc.History...)
+	}
 	s.lastSequence = doc.LastSequence
 
 	records, err := s.journal.ReadAll()
@@ -46,10 +49,13 @@ func (s *Store) Snapshot() error {
 	for _, cert := range s.certificates {
 		certs = append(certs, cert.Clone())
 	}
+	history := make([]domain.EventRecord, len(s.history))
+	copy(history, s.history)
 	doc := snapshotDocument{
 		CapturedAt:   time.Now().UTC(),
 		LastSequence: s.lastSequence,
 		Certificates: certs,
+		History:      history,
 	}
 	return s.snapshot.Save(doc)
 }
