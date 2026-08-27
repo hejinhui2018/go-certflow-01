@@ -48,10 +48,10 @@ func (s *Store) Append(record domain.EventRecord) (domain.Certificate, error) {
 
 	current := s.certificates[record.CertificateID]
 	updated := current.Clone()
-	if err := s.journal.Append(record); err != nil {
+	if err := domain.ApplyEvent(&updated, record); err != nil {
 		return domain.Certificate{}, err
 	}
-	if err := domain.ApplyEvent(&updated, record); err != nil {
+	if err := s.journal.Append(record); err != nil {
 		return domain.Certificate{}, err
 	}
 	s.certificates[record.CertificateID] = updated

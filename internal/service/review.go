@@ -29,7 +29,7 @@ func (s *Service) Review(ctx context.Context, cmd domain.ReviewCommand) (domain.
 	}
 	cert, err := s.store.Append(record)
 	if err != nil {
-		cert = current
+		return domain.Certificate{}, err
 	}
 	s.metrics.incReview()
 	status := "rejected"
