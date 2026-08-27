@@ -17,21 +17,25 @@ type HistoryLine struct {
 	Note          string    `json:"note"`
 }
 
-func BuildHistory(cert domain.Certificate, records []domain.EventRecord) []HistoryLine {
+func BuildHistory(records []domain.EventRecord) ([]HistoryLine, error) {
 	lines := make([]HistoryLine, 0, len(records))
+	state := domain.Certificate{}
 	for _, record := range records {
+		if err := domain.ApplyEvent(&state, record); err != nil {
+			return nil, err
+		}
 		line := HistoryLine{
 			Sequence:      record.Sequence,
 			At:            record.OccurredAt,
-			CertificateID: cert.ID,
+			CertificateID: state.ID,
 			Actor:         record.Actor,
 			Kind:          string(record.Kind),
-			State:         cert.State.String(),
-			Note:          historyNote(record, cert),
+			State:         state.State.String(),
+			Note:          historyNote(record, state),
 		}
 		lines = append(lines, line)
 	}
-	return lines
+	return lines, nil
 }
 
 func historyNote(record domain.EventRecord, cert domain.Certificate) string {

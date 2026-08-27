@@ -15,12 +15,15 @@ func (s *Service) Dashboard(ctx context.Context) (query.Dashboard, error) {
 
 func (s *Service) Timeline(ctx context.Context, id string) ([]query.HistoryLine, error) {
 	_ = ctx
-	cert, ok := s.store.Get(id)
-	if !ok {
+	if _, ok := s.store.Get(id); !ok {
 		return nil, domain.ErrNotFound
 	}
 	events := s.store.History(id)
-	return query.BuildHistory(cert, events), nil
+	lines, err := query.BuildHistory(events)
+	if err != nil {
+		return nil, err
+	}
+	return lines, nil
 }
 
 func (s *Service) Export(ctx context.Context) (query.ExportDocument, error) {
@@ -29,7 +32,11 @@ func (s *Service) Export(ctx context.Context) (query.ExportDocument, error) {
 	warnings := s.Notifications(context.Background())
 	histories := make(map[string][]query.HistoryLine, len(state.Certificates))
 	for _, cert := range state.Certificates {
-		histories[cert.ID] = query.BuildHistory(cert, s.store.History(cert.ID))
+		lines, err := query.BuildHistory(s.store.History(cert.ID))
+		if err != nil {
+			return query.ExportDocument{}, err
+		}
+		histories[cert.ID] = lines
 	}
 	summary := s.store.Summary(s.now())
 	return query.BuildExport(summary, state.Certificates, histories, warnings, s.now()), nil
